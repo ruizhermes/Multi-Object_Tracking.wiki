@@ -266,12 +266,28 @@ The approach is to investigate the behaviour of single objects and its models an
 - Given an object state at time  k , the corresponding object-originated measurement at time  k  depends on the object state at time  k.
 - In the update step of recursive Bayesian filtering, we are interested in calculating the posterior density of the state at time  k  only **conditioned** on all of the measurements up to, and including, time  k .
 
+#### Steps in Bayesian Filtering Recursion
+
+1. **Prediction**
+    - Chapman-Kolmogorov prediction 
+   <center> <img src="https://latex.codecogs.com/svg.latex?p(x_k|z_{1:k-1})&space;=&space;\int&space;p(x_k|x_{k-1})p(x_{k-1}|z_{1:k-1})dx_{k-1}" title="p(x_k|z_{1:k-1}) = \int p(x_k|x_{k-1})p(x_{k-1}|z_{1:k-1})dx_{k-1}" /></center>
+
+2. **Bayes Update**
+<center>
+<img src="https://latex.codecogs.com/svg.latex?p(x_k|z_{1:k})&space;=&space;\frac{p(z_k|x_k)p(x_k|z_{1:k-1})}{p(z_k|z_{1:k-1})}" title="p(x_k|z_{1:k}) = \frac{p(z_k|x_k)p(x_k|z_{1:k-1})}{p(z_k|z_{1:k-1})}" /></center>
+
+**Normalizing Constant**
+
+- In MOT the normalizing constant used in the update step is sometimes colled: **the predicted likelihood**
+<center><img src="https://latex.codecogs.com/svg.latex?p(z_k|z_{1:k-1})&space;=&space;\int&space;p(z_k|x_k)p(x_k|z_{1:k-1})dx_k" title="p(z_k|z_{1:k-1}) = \int p(z_k|x_k)p(x_k|z_{1:k-1})dx_k" /></center><br />
+
+- In the **predicted likelihood** we observe that it is composed by the **predicted object density** and the **measurement likelihood**. When we multiply these two densities we obtain the **joint density** of the measurement and the object's state. And when we marginalize the object state (denoted by dx in integral), we just get the **density for the measurement**.
 
 ## 4 Motion Modelling
 
 ### 4.1 Single Object Motion Modelling
 
-- The Single object Motion model describes how the object moves; in other words it describes how the **object state** evolves over time <img src="https://latex.codecogs.com/svg.latex?\large&space;x_k&space;\to&space;x_{k&plus;1}" title="\large x_k \to x_{k+1}" />
+- The purpose of the motion model is to or attempt to describe how the object moves in the environment; in other words it describes how the **object state** evolves over time: <img src="https://latex.codecogs.com/svg.latex?\large&space;x_k&space;\to&space;x_{k&plus;1}" title="\large x_k \to x_{k+1}" />
 
 - The motion model of the object is important for **data association**
     - if we are able to predict where the object will be in the next time step, this will help to make decisions when implementing data association. 
@@ -331,4 +347,106 @@ where, <img src="https://latex.codecogs.com/svg.latex?\large&space;q_{k-1}" titl
 
     - The measurement model defines the following conditional density, <img src="https://latex.codecogs.com/svg.latex?\large&space;p(z_k|x_k)" title="\large p(z_k|x_k)" /> .
 
+<br />
+
+- In MOT models do not need to be perfect, but instead the models should be sufficiently accurate, and reasonably complex.
+
+    - We would like high quality estimates and
+    - reasonable computational cost <br/>
     
+    what this means is that we need to **find balance** between **tracking accuracy** and **model complexity**. In other words, not **one-size-fits-all** single answer in MOT. Instead this will depend on the requirements that we have in the MOT system.
+
+- An example of this would be modelling a car with a **bicycle model** as shown in the image below
+
+<br />
+
+<center><img src="images/001_Intro_to_MOT/bicycle_model_001.png"></center>
+
+## 6 Estimators
+
+- In order to visualize the performance of the MOT system, an **estimator** is used. Estimators are used to perform comparison to object ground truths.
+
+- For example; given the density <img src="https://latex.codecogs.com/svg.latex?p(x_k|z_{1:\tau})" title="p(x_k|z_{1:\tau})" /> we can extract the estimate <img src="https://latex.codecogs.com/svg.latex?\hat{x}_{k|\tau}" title="\hat{x}_{k|\tau}" />
+
+### 6.1 Common estimators
+
+- There are two common estimators:
+
+    1. **Expected Values (mean) Estimate**
+   
+    <br />
+    <center>
+    <img src="https://latex.codecogs.com/svg.latex?\hat{x}^{mean}_{k|\tau}&space;=&space;\bar{x}_{k|\tau}&space;=&space;\mathbb{E}[x_k&space;\;&space;|&space;\;&space;z_{1:\tau}]&space;=&space;\int&space;x_k&space;\;&space;p(x_k|z_{1:\tau})" title="\hat{x}^{mean}_{k|\tau} = \bar{x}_{k|\tau} = \mathbb{E}[x_k \; | \; z_{1:\tau}] = \int x_k \; p(x_k|z_{1:\tau})" /></center>
+
+    <br />
+
+    2. **Maximum A Posteriori (MAP) Estimate**
+    
+    <br />
+   <center> <img src="https://latex.codecogs.com/svg.latex?\hat{x}^{MAP}_{k|\tau}&space;=&space;\max_{x_k}&space;\;&space;p(x_k|z_{1:\tau})" title="\hat{x}^{MAP}_{k|\tau} = \max_{x_k} \; p(x_k|z_{1:\tau})" /></center>
+
+- In the case of **Gaussian densities** we have that:
+<br />
+<center>
+<img src="https://latex.codecogs.com/svg.latex?\hat{x}^{mean}_{k|\tau}&space;=&space;\hat{x}^{MAP}_{k|\tau}" title="\hat{x}^{mean}_{k|\tau} = \hat{x}^{MAP}_{k|\tau}" />
+</center>
+
+#### Common Performance Measure
+
+- To evaluate how good the estimates are, a performance measure is used such as the **Mean Square Error** 
+<br />
+
+<center>
+<img src="https://latex.codecogs.com/svg.latex?MSE(\hat{x}_{k|\tau})&space;=&space;\mathbb{E}\left&space;\{&space;(\hat{x}_{k|\tau}-x_k&space;)^T&space;\;&space;(\hat{x}_{k|\tau}-x_k&space;)&space;\right&space;\}" title="MSE(\hat{x}_{k|\tau}) = \mathbb{E}\left \{ (\hat{x}_{k|\tau}-x_k )^T \; (\hat{x}_{k|\tau}-x_k ) \right \}" /></center>
+
+
+## 7 Kalman Filter Review
+
+The kalman filter equations are implemented in two steps:
+<br />
+<center><h3>1. Prediction</h3></center>
+<center><img src="https://latex.codecogs.com/svg.latex?\begin{align*}&space;\bar{x}_{k|k-1}&space;&=&space;F_{k-1}\bar{x}_{k-1|k-1}&space;\\&space;P_{k|k-1}&space;&=&space;F_{k-1}P_{k-1|k-1}F^T_{k-1}&space;&plus;&space;Q_{k-1}&space;\end{align*}" title="\begin{align*} \bar{x}_{k|k-1} &= F_{k-1}\bar{x}_{k-1|k-1} \\ P_{k|k-1} &= F_{k-1}P_{k-1|k-1}F^T_{k-1} + Q_{k-1} \end{align*}" /></center>
+
+<br />
+
+<center><h3>2. Update</h3></center>
+<center>
+<img src="https://latex.codecogs.com/svg.latex?\begin{align*}&space;\bar{z}_k&space;&=&space;H_k&space;\bar{x}_{k|k-1}&space;\\&space;\epsilon_k&space;&=&space;z_k&space;-&space;\bar{z}_k\\&space;S_k&space;&=&space;H_k&space;P_{k|k-1}H^T_k&space;&plus;&space;R_k&space;\\&space;K_k&space;&=&space;P_{k|k-1}&space;H^T_k&space;S^{-1}_k&space;\\&space;\bar{x}_{k|k}&space;&=&space;\bar{x}_{k|k-1}&space;&plus;&space;K_k&space;\epsilon_k&space;\\&space;P_{k|k}&space;&=&space;P_{k|k-1}&space;-&space;K_k&space;H_k&space;P_{k|k-1}&space;\end{align*}" title="\begin{align*} \bar{z}_k &= H_k \bar{x}_{k|k-1} \\ \epsilon_k &= z_k - \bar{z}_k\\ S_k &= H_k P_{k|k-1}H^T_k + R_k \\ K_k &= P_{k|k-1} H^T_k S^{-1}_k \\ \bar{x}_{k|k} &= \bar{x}_{k|k-1} + K_k \epsilon_k \\ P_{k|k} &= P_{k|k-1} - K_k H_k P_{k|k-1} \end{align*}" />
+</center>
+
+<br />
+
+
+- It's key to understand the relationship between Kalman filter and (Linear) MMSE estimator. In LMMSE estimation, we restrict the estimator to be a linear (or at least affine) function of data (measurements), so consider the followin statements
+
+    - Kalman filter is a LMMSE estimator.
+    - Kalman filter is a MMSE estimator for linear and Gaussian models.
+    - Kalman filter is a LMMSE estimator for linear and Gaussian models.
+    - Kalman filter is a LMMSE estimator for linear model with non-Gaussian noise.
+
+-  Conditions to be satisfied in order for the Kalman filter to be the exact solution to the optimal filter equations:
+
+    - Process and measurement models need to be linear with additive Gaussian noise.
+    - The prior has to be Gaussian.
+    - Process and measurement noise processes need to be uncorrelated in time and with each other.
+
+- Kalman filters conditions
+
+    - In nonlinear Kalman filters, it is required that both the motion model and the measurement model are known
+
+    - In nonlinear Kalman filters, the mean and covariance of the measurement noise must be known.
+
+    - The extended Kalman filter can be used even when the Jacobians of the motion and the measurement model cannot be analytically calculated.
+
+- Assume that the measurement noise is zero mean with known covariance, but the process noise is zero mean with unknown covariance. What happens if you tune the process noise too high?
+
+    - The filter risks becoming under-confident (indicate more uncertainty than there really is).
+
+    - The filter will trust too much in the measurement model.
+
+    - The state estimates will become more noisy.
+
+- Assume known measurement noise, a CT motion model, and process noise that has been tuned too low. The estimated object is a car that switches from driving straight ahead to turning. What will likely happen with the estimated position just after the switch from straight to turning?
+
+    - The process noise is low, meaning that the estimate will trust in the estimated motion parameters, and the estimated position will lag behind the true position.
+
